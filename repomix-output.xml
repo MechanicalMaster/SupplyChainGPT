@@ -1,0 +1,1201 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+change.md
+history.md
+keys.md
+manifest.json
+README.md
+sidebar.css
+sidebar.html
+sidebar.js
+specs.md
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="change.md">
+Of course. Acting as your UI/UX design consultant, here are outright directions to modify your "AI Chat Companion" Chrome extension to align with the modern, clean aesthetic of the reference UI you provided, and retitle it as "Supply Chain GPT".
+
+### **Phase 1: Header and Title Redesign**
+
+The goal here is to establish the new identity and create a more functional and standard header layout.
+
+*   **Change the Title:**
+    *   **Element:** The text element currently reading "AI Chat Companion".
+    *   **Action:** Change this text to **"Supply Chain GPT"**. This immediately rebrands the tool for its specific purpose.
+
+*   **Introduce a "New Conversation" Button:**
+    *   **Element to Add:** A new icon button.
+    *   **Action:** To the left of the new "Supply Chain GPT" title, add a **"+" (plus) icon** inside a circular or rounded-square button. This is the standard, intuitive location for users to start a new chat session, as seen in your reference image.
+
+*   **Relocate "History" to an Icon Tab:**
+    *   **Element to Add:** A new icon button in the top-right corner.
+    *   **Action:** In the top-right corner of the header, place a **"Clock" or "History" icon**. When clicked, this should open a sidebar or a view that displays past conversations. This fulfills your requirement of making it a tab-like feature rather than a button in the input area.
+
+*   **Remove Redundant Header Icons:**
+    *   **Elements:** The checkmark and the "sparkle" icon.
+    *   **Action:** Unless these serve a critical, non-obvious function, **remove them**. A cleaner header with just the "New Conversation" button, Title, and "History" icon will look more professional and less cluttered.
+
+### **Phase 2: Redesigning the Input Area**
+
+This is the most critical change to match the modern feel. You are moving from explicit text buttons to an integrated, icon-driven interface.
+
+*   **Remove All Existing Buttons:**
+    *   **Elements:** The "History", "Send", and "Clear" buttons.
+    *   **Action:** **Delete all three of these buttons** from below the text input area.
+
+*   **Create a Unified and Modern Input Bar:**
+    *   **Element:** The "Ask anything..." text input field.
+    *   **Action:** Change the current text box into a rounded, self-contained input bar, similar to a search bar. It should have a light border and a subtle background color to distinguish it from the chat window.
+
+*   **Integrate the "Send" Icon:**
+    *   **Element to Add:** An icon button inside the new input bar.
+    *   **Action:** On the far right side *inside* the input bar, add a **"Paper Plane" icon**. This is the universal symbol for "Send".
+    *   **Interaction Detail:** The icon should be disabled or have a lighter color (e.g., light grey) when the input field is empty. It should become active and change to a solid, darker color as soon as the user types at least one character.
+
+*   **Add Functional Action Icons (Optional but Recommended):**
+    *   **Elements to Add:** A row of small, subtle icons directly below the main input bar.
+    *   **Action:** Replicate the icon bar from your reference image. Start with the most relevant icons for a Supply Chain tool:
+        *   **Paperclip Icon:** For attaching files (like invoices, bills of lading, or spreadsheets). This is likely the most crucial for your use case.
+        *   **Image Icon:** For uploading and analyzing images of documents or shipments.
+        *   **Scissors Icon & Document Icon:** These can represent "summarize" or "format text" actions.
+
+### **Phase 3: Enhancing Suggested Prompts**
+
+Your current implementation of suggested prompts is functional but lacks visual appeal. Let's change them from simple buttons to more engaging "cards."
+
+*   **Change Button Style to Cards:**
+    *   **Elements:** The rounded buttons ("Get the Anchor Qualifying Criteria", etc.).
+    *   **Action:** Convert each button into a rectangular "card" with a light border and rounded corners.
+    *   **Card Content:** Inside each card, instead of just text, add two elements:
+        1.  **An Icon:** On the left, add a simple, relevant icon (e.g., a shipping container icon, a document icon, a finance symbol).
+        2.  **A Title and Subtitle:** To the right of the icon, add a bolded title (e.g., **"Check Case Status"**) and below it, a short, greyed-out description of what it does (e.g., "Provide the case number to get the latest update").
+</file>
+
+<file path="history.md">
+---
+
+### **Part 1: Implementing Viewable Chat History (Refined)**
+
+Your goal is to save conversations and allow the user to load them back into the main chat window for viewing. The existing `sidebar.js` has all the necessary pieces; we just need to ensure they are connected correctly and robustly.
+
+Here is a breakdown of the implementation, confirming and slightly refining your current code's logic.
+
+#### **The Core Strategy**
+
+We will use two separate keys in `localStorage`:
+1.  `"chatHistory"`: An array that stores all *completed* conversations.
+2.  `"currentChat"`: An array that stores the messages of the *active* conversation, ensuring it isn't lost if the user closes the sidebar or browser.
+
+#### **Step 1: Persist the Current, Active Chat**
+
+Your `saveCurrentChat()` function is perfect for this. We need to ensure we also *load* this chat when the extension starts up.
+
+Add this function and call it inside the main `DOMContentLoaded` event listener in `sidebar.js`.
+
+```javascript
+// Add this new function to sidebar.js
+function loadCurrentChat() {
+  const currentChat = JSON.parse(localStorage.getItem("currentChat")) || [];
+  if (currentChat.length > 0) {
+    messagesDiv.innerHTML = ""; // Clear any existing placeholders
+    currentChat.forEach(msg => {
+      appendMessage(msg.sender, msg.text);
+    });
+  }
+}
+
+// Modify the main event listener to call this function on startup
+document.addEventListener("DOMContentLoaded", () => {
+  // ... (all your existing const declarations) ...
+
+  loadCurrentChat(); // <-- ADD THIS LINE
+
+  // ... (the rest of your existing code) ...
+});
+```
+
+#### **Step 2: Save a Completed Conversation to History**
+
+Your existing `newConversationBtn` event listener is the perfect trigger for this. When a user decides to start a new chat, the old one is considered "complete" and should be archived. Your `saveChatToHistory()` function does exactly this. The existing code is correct.
+
+**Current Logic (which is good):**
+*   User clicks the `+` button.
+*   The `newConversationBtn` listener fires.
+*   It calls `saveChatToHistory()`, which takes the messages from `messagesDiv` and adds them to the `chatHistory` array in `localStorage`.
+*   It then clears the `messagesDiv` and `localStorage.removeItem("currentChat")` should be added to start fresh.
+
+**Refinement for `newConversationBtn`:**
+
+```javascript
+// In sidebar.js, update the 'new-conversation-btn' event listener
+newConversationBtn.addEventListener("click", () => {
+  // Only save if there are messages to save
+  if (messagesDiv.children.length > 0) {
+    saveChatToHistory();
+  }
+  // Clear the UI and the 'current session' storage
+  messagesDiv.innerHTML = "";
+  userInput.value = "";
+  localStorage.removeItem("currentChat"); // <-- Add this for a clean start
+  updateSendButton();
+});
+```
+
+#### **Step 3: Display the History and Load a Past Chat**
+
+Your `historyBtn` listener, `loadHistory()`, and `loadChat()` functions are already designed to handle this perfectly. When the user clicks a history item, `loadChat()` repopulates the main window. This is exactly the behavior you want.
+
+**To complete the loop**, when a user loads an old chat, it should become the new `"currentChat"`.
+
+**Refinement for `loadChat()`:**
+
+```javascript
+// In sidebar.js, update the loadChat function
+function loadChat(messages) {
+  messagesDiv.innerHTML = "";
+  messages.forEach(msg => {
+    appendMessage(msg.sender, msg.text);
+  });
+  // Now, save this loaded chat as the current active session
+  saveCurrentChat(); // <-- ADD THIS LINE
+}```
+
+With these refinements, your chat history feature will be fully functional and robust for viewing purposes.
+
+---
+
+### **Part 2: Recommended UI/UX Enhancements**
+
+Now that the history functionality is solid, here are some design suggestions to make the UI more intuitive and polished, consistent with your modern design goal.
+
+#### **1. Enhance the History Panel UI**
+
+Instead of just a timestamp, make each history item more descriptive and interactive.
+
+*   **Action:** Modify the `loadHistory()` function. For each chat, instead of just text, create a "card" similar to your prompt cards.
+*   **Content of Card:**
+    *   **Title:** Use the *first user message* as a title (e.g., "What is Channel Finance..."). This gives immediate context.
+    *   **Subtitle:** Show the timestamp and message count (e.g., "Sep 15, 2025 - 8 messages").
+    *   **Delete Icon:** Add a small "trash can" icon to the right of each card to allow users to delete old conversations. This would require a `deleteChat(index)` function.
+
+**Example `loadHistory()` modification:**
+
+```javascript
+function loadHistory() {
+  historyList.innerHTML = ""; // Clear previous list
+  chatHistory.forEach((chat, index) => {
+    const firstUserMessage = chat.messages.find(m => m.sender === 'user');
+    const title = firstUserMessage ? firstUserMessage.text.substring(0, 40) + '...' : 'Chat';
+
+    const item = document.createElement("div");
+    item.className = "history-item"; // You can style this like .prompt-card
+    item.innerHTML = `
+      <div class="card-content">
+        <div class="card-title">${title}</div>
+        <div class="card-subtitle">${chat.timestamp} - ${chat.messages.length} messages</div>
+      </div>
+      <button class="delete-history-btn" data-index="${index}">🗑️</button>
+    `;
+
+    // Event listener for loading the chat
+    item.querySelector('.card-content').addEventListener("click", () => {
+      loadChat(chat.messages);
+      historyPanel.classList.add("hidden");
+    });
+
+    historyList.appendChild(item);
+  });
+
+  // Add event listeners for all delete buttons after they are created
+  document.querySelectorAll('.delete-history-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+          e.stopPropagation(); // Prevent the chat from loading when deleting
+          const chatIndex = parseInt(e.target.dataset.index);
+          // Add your delete logic here
+          chatHistory.splice(chatIndex, 1);
+          localStorage.setItem("chatHistory", JSON.stringify(chatHistory));
+          loadHistory(); // Refresh the list
+      });
+  });
+}
+```
+
+#### **2. Add Empty State Messages**
+
+A blank screen can feel broken. Guide the user on what to do.
+
+*   **Main Chat Window:** When `messagesDiv` is empty, display a message in the center. You could even show the "Quick Questions" prompts there instead of in a separate top section.
+    *   **Example Text:** "Welcome to Supply Chain GPT. Ask a question below or start with a suggestion."
+*   **History Panel:** If `chatHistory` is empty, display a message.
+    *   **Example Text:** "You have no saved conversations. Start a new chat, and it will appear here after you begin a new one."
+
+#### **3. Visual Feedback for Loading**
+
+When you call your API, you show a "Thinking..." message. Extend this visual feedback.
+
+*   **Action:** When the "Send" button is clicked, slightly fade or disable the input text area and the action icons (`📎`, `🖼️`, etc.). Re-enable them once the response is received. This prevents the user from sending multiple messages while one is processing and clearly indicates an action is underway.
+</file>
+
+<file path="keys.md">
+from qdrant_client import QdrantClient
+
+qdrant_client = QdrantClient(
+    url="https://fa0238b1-01c5-4785-9a37-63a89fadfcbb.eu-west-2-0.aws.cloud.qdrant.io:6333", 
+    api_key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhY2Nlc3MiOiJtIn0.zqdhz3vuisRZhYYapHYgF-YPPttJrroFq7JY-L7JBms",
+)
+
+print(qdrant_client.get_collections())
+</file>
+
+<file path="manifest.json">
+{
+  "manifest_version": 3,
+  "name": "AI Chat Companion",
+  "version": "1.0",
+  "description": "Sidebar AI chat powered by n8n",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {},
+  "side_panel": {
+    "default_path": "sidebar.html"
+  },
+  "permissions": [
+    "sidePanel",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://YOUR_N8N_SERVER.com/*"
+  ]
+}
+</file>
+
+<file path="README.md">
+# AI Chat Companion Chrome Extension
+
+This Chrome extension provides a sidebar chat interface powered by an AI backend via n8n webhook.
+
+## Features
+
+- Sidebar panel chat UI
+- Send messages to AI via n8n webhook
+- Persistent chat history using Chrome storage
+- Clean, modern interface
+
+## Setup
+
+1. **Configure n8n Webhook URL**:
+   - Open `sidebar.js`
+   - Replace `https://YOUR_N8N_SERVER.com/webhook/ai-chat-companion` with your actual n8n webhook URL
+   - Ensure your n8n workflow accepts POST requests with JSON body `{ "message": "user input" }` and returns `{ "reply": "AI response" }`
+
+2. **Load the Extension in Chrome**:
+   - Open Chrome and go to `chrome://extensions/`
+   - Enable "Developer mode" (top right)
+   - Click "Load unpacked"
+   - Select the folder containing this extension (the one with `manifest.json`)
+   - The extension should now appear in your toolbar
+
+3. **Add Icons**:
+   - Replace the placeholder files in `/icons/` with actual PNG icons:
+     - `icon16.png` (16x16)
+     - `icon48.png` (48x48)
+     - `icon128.png` (128x128)
+
+## Usage
+
+- Click the extension icon in the Chrome toolbar to open the sidebar
+- Type your message and press Enter or click Send
+- Chat history is saved automatically
+- Click Clear Chat to reset the conversation
+
+## Requirements
+
+- Chrome v114+
+- Publicly accessible n8n webhook endpoint
+
+## Troubleshooting
+
+- Ensure the n8n URL is correct and accessible
+- Check Chrome console for errors (F12 > Console)
+- Verify CORS settings on your n8n server allow requests from Chrome extensions
+</file>
+
+<file path="sidebar.css">
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+}
+
+#sidebar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 400px;
+    height: 100vh;
+    background: white;
+    box-shadow: -2px 0 20px rgba(0,0,0,0.1);
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+}
+
+#header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px;
+    border-bottom: 1px solid #e1e5e9;
+    background: #f8f9fa;
+}
+
+#new-conversation-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #667eea;
+    color: white;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #212529;
+}
+
+#history-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: transparent;
+    border: 1px solid #e1e5e9;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#chat-container {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 70px); /* Adjust for header */
+}
+
+#quick-questions {
+    padding: 15px;
+    border-bottom: 1px solid #e1e5e9;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.prompt-card {
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    background: #f8f9fa;
+    border: 1px solid #e1e5e9;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.prompt-card:hover {
+    background: #e9ecef;
+    border-color: #adb5bd;
+    transform: translateY(-2px);
+}
+
+.card-icon {
+    font-size: 20px;
+    margin-right: 12px;
+}
+
+.card-content {
+    flex: 1;
+}
+
+.card-title {
+    font-weight: 600;
+    color: #212529;
+    margin-bottom: 4px;
+}
+
+.card-subtitle {
+    font-size: 12px;
+    color: #6c757d;
+}
+
+#messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+    background: #fafbfc;
+}
+
+.message {
+    margin-bottom: 12px;
+    padding: 12px 16px;
+    border-radius: 18px;
+    max-width: 85%;
+    word-wrap: break-word;
+    line-height: 1.4;
+}
+
+.message.user {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    align-self: flex-end;
+    margin-left: auto;
+    border-bottom-right-radius: 4px;
+}
+
+.message.ai {
+    background: white;
+    color: #212529;
+    align-self: flex-start;
+    border: 1px solid #e1e5e9;
+    border-bottom-left-radius: 4px;
+}
+
+#input-container {
+    padding: 15px;
+    background: white;
+    border-top: 1px solid #e1e5e9;
+}
+
+#input-bar {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+}
+
+#message-input {
+    flex: 1;
+    padding: 12px 50px 12px 16px;
+    border: 1px solid #e1e5e9;
+    border-radius: 24px;
+    outline: none;
+    font-size: 16px;
+    font-family: inherit;
+    resize: none;
+    min-height: 48px;
+    transition: border-color 0.2s ease;
+    box-sizing: border-box;
+}
+
+#message-input:focus {
+    border-color: #667eea;
+}
+
+#send-btn {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #667eea;
+    color: white;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    opacity: 0.5;
+    transition: opacity 0.2s ease;
+}
+
+#send-btn.active {
+    opacity: 1;
+}
+
+#action-icons {
+    display: flex;
+    gap: 12px;
+    margin-top: 10px;
+    justify-content: center;
+}
+
+.action-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: transparent;
+    border: 1px solid #e1e5e9;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: all 0.2s ease;
+}
+
+.action-btn:hover {
+    background: #f8f9fa;
+    border-color: #adb5bd;
+}
+
+#button-container {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    justify-content: flex-end;
+}
+
+#history-button, #send-button, #clear-button {
+    padding: 10px 16px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+#clear-button {
+    background: #dc3545;
+}
+
+#history-button {
+    background: #6c757d;
+}
+
+#history-button:hover, #send-button:hover {
+    background: #5a67d8;
+    transform: translateY(-1px);
+}
+
+#clear-button:hover {
+    background: #c82333;
+    transform: translateY(-1px);
+}
+
+#history-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: white;
+    padding: 15px;
+    overflow-y: auto;
+    z-index: 10;
+}
+
+#history-panel.hidden {
+    display: none;
+}
+
+#history-list {
+    margin-bottom: 15px;
+}
+
+.history-item {
+    padding: 10px;
+    border: 1px solid #e1e5e9;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    background: #f8f9fa;
+}
+
+.history-item:hover {
+    background: #e9ecef;
+}
+
+#close-history {
+    padding: 10px 16px;
+    background: #6c757d;
+    color: white;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 14px;
+}
+</file>
+
+<file path="sidebar.html">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat Companion</title>
+    <link rel="stylesheet" href="sidebar.css">
+</head>
+<body>
+    <div id="sidebar">
+        <div id="header">
+            <button id="new-conversation-btn">+</button>
+            <h1>Supply Chain GPT</h1>
+            <button id="history-btn">🕒</button>
+        </div>
+        <div id="chat-container">
+            <div id="quick-questions">
+                <div class="prompt-card">
+                    <span class="card-icon">📋</span>
+                    <div class="card-content">
+                        <div class="card-title">Get the Anchor Qualifying Criteria</div>
+                        <div class="card-subtitle">Learn about qualification requirements</div>
+                    </div>
+                </div>
+                <div class="prompt-card">
+                    <span class="card-icon">🔍</span>
+                    <div class="card-content">
+                        <div class="card-title">Check the case Status</div>
+                        <div class="card-subtitle">Provide case number for updates</div>
+                    </div>
+                </div>
+                <div class="prompt-card">
+                    <span class="card-icon">📤</span>
+                    <div class="card-content">
+                        <div class="card-title">How do I upload a lead?</div>
+                        <div class="card-subtitle">Step-by-step guide for lead uploads</div>
+                    </div>
+                </div>
+                <div class="prompt-card">
+                    <span class="card-icon">💰</span>
+                    <div class="card-content">
+                        <div class="card-title">What is Channel Finance</div>
+                        <div class="card-subtitle">Understanding channel financing</div>
+                    </div>
+                </div>
+            </div>
+            <div id="messages"></div>
+            <div id="input-container">
+                <div id="input-bar">
+                    <textarea id="message-input" placeholder="Ask anything..."></textarea>
+                    <button id="send-btn">✈️</button>
+                </div>
+                <div id="action-icons">
+                    <button class="action-btn">📎</button>
+                    <button class="action-btn">🖼️</button>
+                    <button class="action-btn">✂️</button>
+                    <button class="action-btn">📄</button>
+                </div>
+            </div>
+            <div id="history-panel" class="hidden">
+                <div id="history-list"></div>
+                <button id="close-history">Close</button>
+            </div>
+        </div>
+    </div>
+    <script src="sidebar.js"></script>
+</body>
+</html>
+</file>
+
+<file path="sidebar.js">
+document.addEventListener("DOMContentLoaded", () => {
+  const sendButton = document.getElementById("send-btn");
+  const newConversationBtn = document.getElementById("new-conversation-btn");
+  const historyBtn = document.getElementById("history-btn");
+  const closeHistoryButton = document.getElementById("close-history");
+  const userInput = document.getElementById("message-input");
+  const messagesDiv = document.getElementById("messages");
+  const historyPanel = document.getElementById("history-panel");
+  const historyList = document.getElementById("history-list");
+  const promptCards = document.querySelectorAll(".prompt-card");
+
+  let chatHistory = JSON.parse(localStorage.getItem("chatHistory")) || [];
+
+  loadCurrentChat(); // Load any saved current chat on startup
+  updateSendButton(); // Initial state
+  updateEmptyState(); // Check for empty state
+
+  // Prompt cards
+  promptCards.forEach(card => {
+    card.addEventListener("click", () => {
+      const title = card.querySelector(".card-title").innerText;
+      userInput.value = title;
+      userInput.focus();
+      updateSendButton();
+    });
+  });
+
+  // Update send button state
+  function updateSendButton() {
+    if (userInput.value.trim()) {
+      sendButton.classList.add("active");
+    } else {
+      sendButton.classList.remove("active");
+    }
+  }
+
+  userInput.addEventListener("input", updateSendButton);
+
+  // Send message on Enter
+  userInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (userInput.value.trim()) {
+        sendButton.click();
+      }
+    }
+  });
+
+  // New conversation
+  newConversationBtn.addEventListener("click", () => {
+    if (messagesDiv.children.length > 0) {
+      saveChatToHistory();
+    }
+    messagesDiv.innerHTML = "";
+    userInput.value = "";
+    localStorage.removeItem("currentChat");
+    updateSendButton();
+    updateEmptyState();
+  });
+
+  // History button
+  historyBtn.addEventListener("click", () => {
+    loadHistory();
+    historyPanel.classList.remove("hidden");
+  });
+
+  // Close history
+  closeHistoryButton.addEventListener("click", () => {
+    historyPanel.classList.add("hidden");
+  });
+
+  sendButton.addEventListener("click", async () => {
+    const message = userInput.value.trim();
+    if (!message) return;
+
+    // Disable input and buttons during loading
+    userInput.disabled = true;
+    sendButton.disabled = true;
+    document.querySelectorAll('.action-btn').forEach(btn => btn.disabled = true);
+
+    // Show user message
+    appendMessage("user", message);
+    userInput.value = "";
+
+    // Add loading indicator
+    const loadingDiv = document.createElement("div");
+    loadingDiv.className = "message loading";
+    loadingDiv.innerText = "Thinking...";
+    messagesDiv.appendChild(loadingDiv);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+    try {
+      const response = await fetch(
+        "https://ronaktest1.app.n8n.cloud/webhook/b1e3230c-358b-4909-8c59-bb52310c8415",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message }),
+        }
+      );
+
+      const status = response.status;
+      const contentType = response.headers.get("content-type") || "";
+
+      let parsed;
+      let responseText = "";
+
+      try {
+        responseText = await response.text();
+        console.log("Raw AI Response:", responseText);
+
+        if (contentType.includes("application/json")) {
+          parsed = JSON.parse(responseText);
+        } else {
+          // try parse anyway
+          try {
+            parsed = JSON.parse(responseText);
+          } catch (err) {
+            parsed = responseText;
+          }
+        }
+      } catch (err) {
+        console.error("Error reading/parsing response:", err);
+        parsed = null;
+      }
+
+      console.log("Response status:", status);
+      console.log("Response headers:", [...response.headers.entries()]);
+      console.log("Parsed response:", parsed);
+
+      // Tolerant extraction
+      let reply = "No response from AI";
+      if (typeof parsed === "string") {
+        reply = parsed;
+      } else if (Array.isArray(parsed) && parsed[0]?.output?.answer) {
+        reply = parsed[0].output.answer;
+      } else if (Array.isArray(parsed) && parsed[0]?.json?.answer) {
+        reply = parsed[0].json.answer;
+      } else if (parsed?.reply) {
+        reply = parsed.reply;
+      } else if (parsed?.answer) {
+        reply = parsed.answer;
+      } else if (parsed?.output?.answer) {
+        reply = parsed.output.answer;
+      } else if (parsed?.json?.answer) {
+        reply = parsed.json.answer;
+      }
+
+      appendMessage("ai", reply);
+      saveCurrentChat();
+    } catch (err) {
+      console.error("Error:", err);
+      appendMessage("ai", "Error: Could not connect to AI.");
+    } finally {
+      // Re-enable input and buttons
+      userInput.disabled = false;
+      sendButton.disabled = false;
+      document.querySelectorAll('.action-btn').forEach(btn => btn.disabled = false);
+      updateSendButton();
+
+      if (loadingDiv.parentNode) {
+        loadingDiv.parentNode.removeChild(loadingDiv);
+      }
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      updateEmptyState();
+    }
+  });
+
+
+
+  function appendMessage(sender, text) {
+    const messageDiv = document.createElement("div");
+    messageDiv.className = `message ${sender}`;
+    messageDiv.innerText = text;
+    messagesDiv.appendChild(messageDiv);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+
+  function saveCurrentChat() {
+    const messages = Array.from(messagesDiv.children).map(msg => ({
+      sender: msg.className.split(' ')[1],
+      text: msg.innerText
+    }));
+    localStorage.setItem("currentChat", JSON.stringify(messages));
+  }
+
+  function saveChatToHistory() {
+    const messages = Array.from(messagesDiv.children).map(msg => ({
+      sender: msg.className.split(' ')[1],
+      text: msg.innerText
+    }));
+    if (messages.length > 0) {
+      const timestamp = new Date().toLocaleString();
+      chatHistory.push({ timestamp, messages });
+      localStorage.setItem("chatHistory", JSON.stringify(chatHistory));
+    }
+  }
+
+
+
+  function loadCurrentChat() {
+    const currentChat = JSON.parse(localStorage.getItem("currentChat")) || [];
+    if (currentChat.length > 0) {
+      messagesDiv.innerHTML = "";
+      currentChat.forEach(msg => {
+        appendMessage(msg.sender, msg.text);
+      });
+    }
+  }
+
+  function loadHistory() {
+    historyList.innerHTML = "";
+    if (chatHistory.length === 0) {
+      historyList.innerHTML = "<p>You have no saved conversations. Start a new chat, and it will appear here after you begin a new one.</p>";
+      return;
+    }
+    chatHistory.forEach((chat, index) => {
+      const firstUserMessage = chat.messages.find(m => m.sender === 'user');
+      const title = firstUserMessage ? firstUserMessage.text.substring(0, 40) + '...' : 'Chat';
+
+      const item = document.createElement("div");
+      item.className = "history-item";
+      item.innerHTML = `
+        <div class="card-content">
+          <div class="card-title">${title}</div>
+          <div class="card-subtitle">${chat.timestamp} - ${chat.messages.length} messages</div>
+        </div>
+        <button class="delete-history-btn" data-index="${index}">🗑️</button>
+      `;
+
+      item.querySelector('.card-content').addEventListener("click", () => {
+        loadChat(chat.messages);
+        historyPanel.classList.add("hidden");
+      });
+
+      historyList.appendChild(item);
+    });
+
+    document.querySelectorAll('.delete-history-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const chatIndex = parseInt(e.target.dataset.index);
+        chatHistory.splice(chatIndex, 1);
+        localStorage.setItem("chatHistory", JSON.stringify(chatHistory));
+        loadHistory();
+      });
+    });
+  }
+
+  function loadChat(messages) {
+    messagesDiv.innerHTML = "";
+    messages.forEach(msg => {
+      appendMessage(msg.sender, msg.text);
+    });
+    saveCurrentChat();
+    updateEmptyState();
+  }
+
+  function updateEmptyState() {
+    const existingEmpty = messagesDiv.querySelector('.empty-state');
+    if (messagesDiv.children.length === 0) {
+      if (!existingEmpty) {
+        const emptyDiv = document.createElement("div");
+        emptyDiv.className = "empty-state";
+        emptyDiv.innerHTML = `
+          <div style="text-align: center; padding: 40px 20px; color: #6c757d;">
+            <h3>Welcome to Supply Chain GPT</h3>
+            <p>Ask a question below or start with a suggestion.</p>
+          </div>
+        `;
+        messagesDiv.appendChild(emptyDiv);
+      }
+    } else {
+      if (existingEmpty) {
+        existingEmpty.remove();
+      }
+    }
+  }
+});
+</file>
+
+<file path="specs.md">
+Absolutely — here’s a **clean, developer-ready specification document** you can hand off to a developer or engineering team to start building your **Chrome Extension AI Chat Companion with Sidebar UI + n8n Backend**.
+
+---
+
+# 📄 PROJECT SPEC: Chrome Extension — AI Chat Companion (Sidebar UI)
+
+> **Goal**: Build a Chrome extension that opens a sidebar panel when clicked. Users can chat with an AI. Messages are sent to an n8n webhook, processed by AI (e.g., OpenAI), and responses are displayed in the sidebar.
+
+---
+
+## 🧩 1. TECHNICAL STACK
+
+- **Frontend**: Chrome Extension (Manifest V3)
+- **UI**: Sidebar Panel (not popup)
+- **Backend**: n8n workflow (hosted on your server/cloud)
+- **Communication**: HTTP POST from extension → n8n Webhook → AI → JSON response → extension
+- **AI Provider**: Configurable via n8n (e.g., OpenAI, Ollama, etc.) — frontend doesn’t care.
+
+---
+
+## 🖼️ 2. UI/UX REQUIREMENTS
+
+### ▶ Sidebar Panel (`sidebar.html`)
+
+- Opens when user clicks extension icon in Chrome toolbar.
+- Fixed width: `400px`, height: 100% of viewport.
+- Clean, modern chat UI:
+  - Scrollable message area (takes 85% of height).
+    - User messages: right-aligned, blue bubble.
+    - AI messages: left-aligned, gray/green bubble.
+  - Input area (bottom 15%):
+    - Text input field (expands on Enter, submits on Ctrl+Enter or Send button).
+    - “Send” button (right of input).
+    - Optional: “Clear Chat” button.
+- Optional enhancements (Phase 2):
+  - “AI is typing...” indicator.
+  - Timestamps.
+  - Dark/light mode toggle.
+
+### ▶ Behavior
+
+- On load: restore chat history from `chrome.storage.local`.
+- On send:
+  - Display user message immediately.
+  - POST to n8n endpoint.
+  - Show loading indicator.
+  - On response: display AI message, save to storage.
+- Error handling:
+  - Show toast or inline error if request fails.
+  - Retry button optional.
+
+---
+
+## ⚙️ 3. CHROME EXTENSION MANIFEST (`manifest.json`)
+
+```json
+{
+  "manifest_version": 3,
+  "name": "AI Chat Companion",
+  "version": "1.0",
+  "description": "Sidebar AI chat powered by n8n",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {},
+  "side_panel": {
+    "default_path": "sidebar.html"
+  },
+  "permissions": [
+    "sidePanel",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://YOUR_N8N_SERVER.com/*"
+  ]
+}
+```
+
+> 🔧 Replace `https://YOUR_N8N_SERVER.com` with actual public n8n URL (e.g., via ngrok, Cloudflare Tunnel, or hosted domain).
+
+---
+
+## 🌐 4. BACKEND INTEGRATION (n8n)
+
+### ▶ Webhook Endpoint
+
+- URL: `https://YOUR_N8N_SERVER.com/webhook/ai-chat-companion`
+- Method: `POST`
+- Request Body (JSON):
+  ```json
+  { "message": "User's input text" }
+  ```
+- Expected Response (JSON):
+  ```json
+  { "reply": "AI generated response text" }
+  ```
+- Timeout: Handle up to 30s (for slow LLMs).
+- CORS: Must allow requests from Chrome extension (no credentials needed).
+
+### ▶ n8n Workflow (Developer Note)
+
+- Webhook node → AI node (OpenAI, etc.) → Return response node.
+- No auth required initially (add API key header later if needed).
+- Log executions for debugging.
+
+---
+
+## 💾 5. DATA PERSISTENCE
+
+- Use `chrome.storage.local` to save:
+  - `chatHistory`: Array of `{ sender: "user|ai", text: "message", timestamp: Date }`
+- On sidebar open: load and render history.
+- On new message: append to history and save.
+- Optional: Clear history button → clears storage and UI.
+
+---
+
+## 🧪 6. TESTING & DELIVERY
+
+### ▶ Test Environment
+
+- Chrome v114+ (required for Side Panel).
+- n8n endpoint must be publicly accessible (use ngrok for local dev).
+- Test on multiple sites (sidebar should work everywhere).
+
+### ▶ Deliverables
+
+1. Extension folder with:
+   - `manifest.json`
+   - `sidebar.html`
+   - `sidebar.js`
+   - `sidebar.css` (optional but recommended)
+   - `/icons` folder (16, 48, 128px PNGs)
+2. README with:
+   - How to load in Chrome (Developer Mode).
+   - How to configure n8n URL in `sidebar.js`.
+   - Screenshot of expected UI.
+3. Optional: `.zip` of extension for easy loading.
+
+---
+
+## 🚀 7. FUTURE ROADMAP (NOT MVP)
+
+- Auto-open sidebar on specific domains.
+- Voice input (SpeechRecognition API).
+- Conversation context (send last 3 messages to AI).
+- Multiple AI backends (dropdown in UI → passed to n8n).
+- Sync history across devices (Firebase or custom backend).
+
+---
+
+## ✅ ACCEPTANCE CRITERIA
+
+- [ ] Extension installs and loads without errors.
+- [ ] Clicking icon opens sidebar panel (not popup).
+- [ ] User can type and send message.
+- [ ] Message is sent to n8n webhook (visible in n8n execution log).
+- [ ] AI reply appears in sidebar.
+- [ ] Chat history persists after closing/reopening sidebar.
+- [ ] Works on https://google.com, https://github.com, etc.
+
+---
+
+## 📞 CONTACT / CONFIG
+
+- n8n Webhook URL: `[TO BE PROVIDED BY CLIENT]`
+- AI Model/System: Handled in n8n — frontend is agnostic.
+- Branding/Icons: Client to provide or use placeholders.
+</file>
+
+</files>
